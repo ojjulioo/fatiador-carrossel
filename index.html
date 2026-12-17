@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0b">
+<title>Fatiador de Carrossel</title>
+<style>
+  :root{
+    --bg:#0a0a0b;
+    --surface:#121214;
+    --surface-2:#18181b;
+    --surface-3:#1f1f23;
+    --line:rgba(255,255,255,.07);
+    --line-2:rgba(255,255,255,.12);
+    --text:#fafafa;
+    --muted:#8d8d96;
+    --faint:#5b5b63;
+    --amber:#ffae1f;
+    --amber-2:#ff8a00;
+    --amber-soft:rgba(255,174,31,.12);
+    --amber-glow:rgba(255,160,20,.35);
+    --grad:linear-gradient(135deg,#ffc24a 0%,#ff9a12 55%,#ff7a00 100%);
+    --r-lg:22px; --r-md:14px; --r-sm:10px;
+    --ease:cubic-bezier(.22,1,.36,1);
+    --font:"Inter","SF Pro Display",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%}
+  body{
+    background:var(--bg);color:var(--text);font:15px/1.5 var(--font);
+    -webkit-font-smoothing:antialiased;letter-spacing:-.005em;
+    background-image:
+      radial-gradient(900px 500px at 85% -10%,rgba(255,150,20,.10),transparent 60%),
+      radial-gradient(700px 400px at -10% 110%,rgba(255,180,40,.05),transparent 60%);
+    background-attachment:fixed;
+  }
+  button{font:inherit;color:inherit}
+  ::selection{background:var(--amber);color:#000}
+
+  /* ---------- topo ---------- */
+  .top{
+    position:sticky;top:0;z-index:20;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:16px clamp(16px,4vw,40px);
+    background:rgba(10,10,11,.72);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .logo{width:34px;height:34px;border-radius:10px;background:var(--grad);display:grid;place-items:center;box-shadow:0 6px 20px -6px var(--amber-glow);flex:none}
+  .logo svg{width:18px;height:18px}
+  .brand h1{margin:0;font-size:16px;font-weight:650;letter-spacing:-.01em;white-space:nowrap}
+  .brand p{margin:0;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .privacy{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);padding:7px 12px;border:1px solid var(--line);border-radius:999px;white-space:nowrap}
+  .privacy i{width:7px;height:7px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 3px rgba(61,220,132,.15)}
+
+  main{max-width:1320px;margin:0 auto;padding:clamp(20px,4vw,40px) clamp(16px,4vw,40px) 120px}
+
+  /* ---------- upload ---------- */
+  .hero{max-width:760px;margin:clamp(12px,6vh,64px) auto 0;text-align:center;animation:rise .7s var(--ease) both}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);background:var(--amber-soft);padding:6px 12px;border-radius:999px}
+  .hero h2{font-size:clamp(30px,5.2vw,52px);line-height:1.05;letter-spacing:-.035em;font-weight:700;margin:18px 0 14px}
+  .hero h2 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero .lead{color:var(--muted);font-size:clamp(15px,1.6vw,17px);max-width:520px;margin:0 auto}
+
+  .drop{
+    position:relative;display:block;margin:36px auto 0;max-width:760px;cursor:pointer;
+    border-radius:var(--r-lg);padding:clamp(36px,7vw,64px) 24px;text-align:center;
+    background:linear-gradient(var(--surface),var(--surface)) padding-box,
+               linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.03)) border-box;
+    border:1px solid transparent;
+    transition:transform .35s var(--ease),box-shadow .35s var(--ease),background .35s;
+    outline:none;
+  }
+  .drop::before{
+    content:"";position:absolute;inset:12px;border-radius:calc(var(--r-lg) - 8px);
+    border:1.5px dashed rgba(255,255,255,.12);transition:border-color .3s,inset .35s var(--ease);pointer-events:none;
+  }
+  .drop:hover,.drop:focus-visible{transform:translateY(-2px);box-shadow:0 30px 60px -30px rgba(0,0,0,.8),0 0 0 1px rgba(255,174,31,.25)}
+  .drop:hover::before,.drop:focus-visible::before{border-color:rgba(255,174,31,.45)}
+  .drop.over{transform:scale(1.015);box-shadow:0 0 0 1px var(--amber),0 30px 80px -20px var(--amber-glow)}
+  .drop.over::before{border-color:var(--amber);inset:8px}
+  .drop .icon{
+    width:64px;height:64px;margin:0 auto 18px;border-radius:18px;display:grid;place-items:center;
+    background:var(--amber-soft);color:var(--amber);transition:transform .45s var(--ease)
+  }
+  .drop:hover .icon,.drop.over .icon{transform:translateY(-4px) rotate(-4deg)}
+  .drop .icon svg{width:28px;height:28px}
+  .drop strong{display:block;font-size:clamp(17px,2vw,19px);font-weight:600;letter-spacing:-.01em}
+  .drop .sub{display:block;color:var(--muted);margin-top:6px;font-size:14px}
+  .drop .pick{
+    display:inline-flex;align-items:center;gap:8px;margin-top:22px;padding:11px 20px;border-radius:999px;
+    background:var(--text);color:#0a0a0b;font-weight:600;font-size:14px;transition:transform .25s var(--ease),background .25s
+  }
+  .drop:hover .pick{background:#fff;transform:scale(1.03)}
+
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:760px;margin:20px auto 0;animation:rise .8s .1s var(--ease) both}
+  .step{padding:16px;border-radius:var(--r-md);border:1px solid var(--line);background:rgba(255,255,255,.015)}
+  .step b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--surface-3);color:var(--amber);font-size:12px;margin-bottom:10px}
+  .step span{display:block;font-size:13px;color:var(--muted);line-height:1.4}
+  .step span strong{display:block;color:var(--text);font-weight:600;font-size:14px;margin-bottom:2px}
+
+  /* ---------- área de trabalho ---------- */
+  .work{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start;animation:rise .6s var(--ease) both}
+  .work>*{min-width:0}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)}
+
+  .stage{padding:clamp(14px,2vw,22px)}
+  .stage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+  .file{display:flex;align-items:center;gap:10px;min-width:0}
+  .file .dot{width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 12px var(--amber)}
+  .file b{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
+  .file small{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+  .chip-btn{
+    display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;cursor:pointer;
+    background:var(--surface-2);border:1px solid var(--line-2);font-size:13px;font-weight:500;white-space:nowrap;
+    transition:background .2s,border-color .2s,transform .2s var(--ease)
+  }
+  .chip-btn:hover{background:var(--surface-3);border-color:rgba(255,255,255,.2)}
+  .chip-btn:active{transform:scale(.96)}
+  .chip-btn svg{width:15px;height:15px}
+
+  .canvas-wrap{
+    position:relative;border-radius:var(--r-md);overflow:hidden;display:grid;place-items:center;
+    background:
+      linear-gradient(45deg,#141417 25%,transparent 25%),linear-gradient(-45deg,#141417 25%,transparent 25%),
+      linear-gradient(45deg,transparent 75%,#141417 75%),linear-gradient(-45deg,transparent 75%,#141417 75%);
+    background-size:18px 18px;background-position:0 0,0 9px,9px -9px,-9px 0;background-color:#0e0e10;
+    padding:clamp(10px,2vw,20px);min-height:220px
+  }
+  #view{display:block;max-width:100%;cursor:grab;touch-action:none;border-radius:6px;box-shadow:0 20px 50px -20px rgba(0,0,0,.9);transition:opacity .3s}
+  #view.dragging{cursor:grabbing}
+  .drag-tip{
+    position:absolute;left:50%;bottom:14px;transform:translateX(-50%);
+    display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;font-size:12px;font-weight:500;
+    background:rgba(10,10,11,.75);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line-2);
+    pointer-events:none;transition:opacity .4s,transform .4s var(--ease);white-space:nowrap
+  }
+  .drag-tip svg{width:14px;height:14px;color:var(--amber)}
+  .canvas-wrap.used .drag-tip{opacity:0;transform:translate(-50%,6px)}
+
+  .strip-head{display:flex;align-items:baseline;justify-content:space-between;margin:22px 2px 12px}
+  .strip-head h3{margin:0;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .strip-head span{font-size:12px;color:var(--faint)}
+  .thumbs{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 14px;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:var(--surface-3) transparent}
+  .thumbs::-webkit-scrollbar{height:6px}
+  .thumbs::-webkit-scrollbar-thumb{background:var(--surface-3);border-radius:9px}
+  .thumb{position:relative;flex:0 0 auto;scroll-snap-align:start;animation:pop .5s var(--ease) both;animation-delay:calc(var(--i) * 45ms)}
+  .thumb canvas{display:block;height:clamp(150px,22vw,210px);width:auto;border-radius:12px;background:#000;border:1px solid var(--line-2);transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+  .thumb:hover canvas{transform:translateY(-3px);box-shadow:0 18px 40px -18px rgba(0,0,0,.9),0 0 0 1px rgba(255,174,31,.35)}
+  .thumb .num{
+    position:absolute;top:10px;left:10px;min-width:24px;height:24px;padding:0 7px;border-radius:7px;
+    display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--amber);color:#111;
+    font-variant-numeric:tabular-nums;box-shadow:0 4px 12px -4px rgba(0,0,0,.6)
+  }
+  .thumb .dl{
+    position:absolute;right:10px;bottom:10px;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;cursor:pointer;
+    background:rgba(10,10,11,.8);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line-2);
+    opacity:0;transform:translateY(6px) scale(.9);transition:opacity .25s,transform .3s var(--ease),background .2s,color .2s
+  }
+  .thumb .dl svg{width:16px;height:16px}
+  .thumb:hover .dl,.thumb .dl:focus-visible{opacity:1;transform:none}
+  .thumb .dl:hover{background:var(--amber);color:#111;border-color:transparent}
+  @media (hover:none){.thumb .dl{opacity:1;transform:none}}
+
+  /* ---------- painel ---------- */
+  .panel{position:sticky;top:88px;padding:6px;display:flex;flex-direction:column}
+  .sec{padding:16px 16px 18px}
+  .sec + .sec{border-top:1px solid var(--line)}
+  .label{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+  .label output{font-size:13px;letter-spacing:0;text-transform:none;color:var(--text);font-variant-numeric:tabular-nums;font-weight:600}
+
+  /* controle segmentado com indicador deslizante */
+  .seg{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);padding:4px;border-radius:13px;background:var(--bg);border:1px solid var(--line)}
+  .seg .ind{
+    position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / var(--n));border-radius:9px;
+    background:var(--surface-3);border:1px solid rgba(255,174,31,.45);
+    box-shadow:0 6px 18px -8px var(--amber-glow),inset 0 1px 0 rgba(255,255,255,.06);
+    transform:translateX(calc(var(--i,0) * 100%));transition:transform .45s var(--ease)
+  }
+  .seg button{position:relative;z-index:1;background:none;border:0;padding:9px 4px;cursor:pointer;border-radius:9px;display:flex;flex-direction:column;align-items:center;gap:6px;transition:color .25s}
+  .seg button .t{font-size:14px;font-weight:600;color:var(--muted);transition:color .25s}
+  .seg button small{font-size:11px;color:var(--faint);transition:color .25s}
+  .seg button.on .t{color:var(--text)}
+  .seg button.on small{color:var(--amber)}
+  .seg button:hover .t{color:var(--text)}
+  .shape{border:1.5px solid currentColor;border-radius:3px;color:var(--faint);transition:color .25s,transform .35s var(--ease)}
+  .seg button.on .shape{color:var(--amber);transform:scale(1.08)}
+  .fixed{display:flex;align-items:center;gap:14px}
+  .fixed .shape{flex:none;color:var(--amber);border-width:2px;border-radius:4px;box-shadow:0 0 16px -4px var(--amber-glow)}
+  .fixed b{display:block;font-size:17px;font-weight:650;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .fixed small{display:block;font-size:12.5px;color:var(--muted);line-height:1.4}
+
+  /* stepper */
+  .stepper{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:6px;padding:4px;border-radius:13px;background:var(--bg);border:1px solid var(--line)}
+  .stepper button{height:40px;border-radius:9px;border:0;background:var(--surface-2);cursor:pointer;display:grid;place-items:center;transition:background .2s,transform .15s var(--ease),color .2s}
+  .stepper button:hover{background:var(--surface-3);color:var(--amber)}
+  .stepper button:active{transform:scale(.9)}
+  .stepper button:disabled{opacity:.35;pointer-events:none}
+  .stepper svg{width:16px;height:16px}
+  .stepper input{width:100%;height:40px;text-align:center;background:none;border:0;color:var(--text);font:inherit;font-size:20px;font-weight:650;font-variant-numeric:tabular-nums;outline:none;-moz-appearance:textfield}
+  .stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .stepper input.bump{animation:bump .3s var(--ease)}
+  .suggest{margin-top:10px;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:8px;min-height:22px}
+  .suggest button{background:var(--amber-soft);color:var(--amber);border:0;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;cursor:pointer;transition:background .2s}
+  .suggest button:hover{background:rgba(255,174,31,.22)}
+  .suggest .ok{color:#3ddc84}
+
+  /* slider */
+  .range{position:relative;height:28px;display:flex;align-items:center}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:9px;outline:none;cursor:pointer;
+    background:linear-gradient(90deg,var(--amber) 0,var(--amber-2) var(--p,0%),var(--surface-3) var(--p,0%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 5px rgba(255,174,31,.2),0 4px 10px rgba(0,0,0,.5);transition:box-shadow .2s,transform .2s var(--ease)}
+  input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15);box-shadow:0 0 0 8px rgba(255,174,31,.22),0 4px 10px rgba(0,0,0,.5)}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 5px rgba(255,174,31,.2)}
+  .range-scale{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:4px;font-variant-numeric:tabular-nums}
+
+  /* resumo */
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-radius:var(--r-md);overflow:hidden;border:1px solid var(--line)}
+  .stat{background:var(--bg);padding:12px 14px}
+  .stat small{display:block;font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+  .stat b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+  .note{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:12.5px;line-height:1.45;color:var(--muted);padding:10px 12px;border-radius:var(--r-sm);background:rgba(255,255,255,.02);border:1px solid var(--line)}
+  .note svg{flex:none;width:16px;height:16px;margin-top:1px;color:#3ddc84}
+  .note.warn{color:#ffd28a;background:rgba(255,174,31,.06);border-color:rgba(255,174,31,.2)}
+  .note.warn svg{color:var(--amber)}
+
+  /* ações */
+  .actions{padding:6px 10px 10px;display:grid;gap:8px}
+  .btn{
+    position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+    border:0;border-radius:var(--r-md);padding:15px 18px;font-weight:650;font-size:15px;cursor:pointer;
+    transition:transform .25s var(--ease),box-shadow .3s var(--ease),background .2s,opacity .2s
+  }
+  .btn svg{width:18px;height:18px;position:relative}
+  .btn span{position:relative}
+  .btn.primary{background:var(--grad);color:#140c00;box-shadow:0 12px 30px -12px var(--amber-glow),inset 0 1px 0 rgba(255,255,255,.35)}
+  .btn.primary:hover{transform:translateY(-1px);box-shadow:0 18px 40px -12px rgba(255,150,10,.55),inset 0 1px 0 rgba(255,255,255,.35)}
+  .btn.primary:active{transform:scale(.98)}
+  .btn.primary::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-100%);transition:transform .8s var(--ease)}
+  .btn.primary:hover::after{transform:translateX(100%)}
+  .btn .bar{position:absolute;left:0;top:0;bottom:0;width:var(--prog,0%);background:rgba(0,0,0,.18);transition:width .25s var(--ease)}
+  .btn.ghost{background:transparent;border:1px solid var(--line-2);color:var(--text);padding:13px 18px;font-weight:550;font-size:14px}
+  .btn.ghost:hover{background:var(--surface-2)}
+  .btn.ghost:active{transform:scale(.98)}
+  .btn[disabled]{pointer-events:none}
+
+  /* barra fixa no celular */
+  .mbar{display:none}
+
+  /* toast */
+  .toast{
+    position:fixed;left:50%;bottom:28px;z-index:50;transform:translate(-50%,20px) scale(.96);opacity:0;pointer-events:none;
+    display:flex;align-items:center;gap:10px;padding:12px 18px 12px 14px;border-radius:999px;font-size:14px;font-weight:500;
+    background:rgba(24,24,27,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line-2);
+    box-shadow:0 20px 50px -15px rgba(0,0,0,.9);transition:opacity .3s,transform .45s var(--ease);white-space:nowrap
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+  .toast i{width:24px;height:24px;border-radius:50%;background:var(--amber);color:#111;display:grid;place-items:center}
+  .toast i svg{width:14px;height:14px}
+
+  [hidden]{display:none!important}
+
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+  @keyframes bump{40%{transform:scale(1.18);color:var(--amber)}}
+
+  /* ---------- responsivo ---------- */
+  @media (max-width:1040px){
+    .work{grid-template-columns:minmax(0,1fr)}
+    .panel{position:static;display:grid;grid-template-columns:1fr 1fr;padding:0}
+    .panel .sec{border-top:1px solid var(--line)}
+    .panel .sec:first-child{border-top:0}
+    .panel .sec:nth-child(2){border-right:1px solid var(--line)}
+    .panel .sec.full,.panel .actions{grid-column:1/-1;border-right:0}
+    .actions{padding:14px 16px 16px;grid-template-columns:1fr 1fr}
+    .actions .primary{grid-column:1/-1}
+  }
+  @media (max-width:640px){
+    .privacy,#newTop{display:none!important}
+    .brand p{display:none}
+    .steps{grid-template-columns:1fr}
+    .panel{grid-template-columns:1fr}
+    .panel .sec{border-right:0!important;border-top:1px solid var(--line)!important}
+    .panel .sec:first-child{border-top:0!important}
+    .actions .primary{display:none}
+    .actions{grid-template-columns:1fr 1fr}
+    .file b{max-width:52vw}
+    .drag-tip{font-size:11px}
+    .mbar{
+      display:block;position:fixed;left:0;right:0;bottom:0;z-index:30;
+      padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+      background:linear-gradient(to top,rgba(10,10,11,.96) 55%,rgba(10,10,11,0));
+    }
+    .toast{bottom:calc(90px + env(safe-area-inset-bottom))}
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#140c00" stroke-width="2.4" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14M15 5v14"/></svg></div>
+    <div>
+      <h1>Fatiador de Carrossel</h1>
+      <p>Panorâmicas fatiadas para o Instagram</p>
+    </div>
+  </div>
+  <div class="privacy"><i></i>Processado no seu dispositivo</div>
+  <button class="chip-btn" id="newTop" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+    Nova imagem
+  </button>
+</header>
+
+<main>
+  <!-- tela de upload -->
+  <section id="empty">
+    <div class="hero">
+      <span class="eyebrow">Carrossel sem emendas</span>
+      <h2>Uma imagem. <em>Vários slides.</em><br>Nenhum pixel perdido.</h2>
+      <p class="lead">Suba sua panorâmica, ajuste o enquadramento e baixe as fatias prontas, na qualidade original.</p>
+    </div>
+    <label id="drop" class="drop" tabindex="0">
+      <input id="file" type="file" accept="image/*" hidden>
+      <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></div>
+      <strong>Arraste sua imagem para cá</strong>
+      <span class="sub">PNG, JPG ou WEBP · quanto mais larga, mais slides</span>
+      <span class="pick">Escolher arquivo</span>
+    </label>
+    <div class="steps">
+      <div class="step"><b>1</b><span><strong>Suba</strong>Arraste ou escolha a imagem.</span></div>
+      <div class="step"><b>2</b><span><strong>Ajuste</strong>Proporção, slides e enquadramento.</span></div>
+      <div class="step"><b>3</b><span><strong>Baixe</strong>Tudo em .zip, na ordem certa.</span></div>
+    </div>
+  </section>
+
+  <!-- área de trabalho -->
+  <section id="work" class="work" hidden>
+    <div>
+      <div class="card stage">
+        <div class="stage-head">
+          <div class="file"><span class="dot"></span><b id="fname">imagem</b><small id="fdim"></small></div>
+          <button class="chip-btn" id="newBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/></svg>
+            Trocar
+          </button>
+        </div>
+        <div class="canvas-wrap" id="cwrap">
+          <canvas id="view"></canvas>
+          <div class="drag-tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>Arraste para enquadrar</div>
+        </div>
+      </div>
+
+      <div class="strip-head"><h3>Slides</h3><span id="stripInfo"></span></div>
+      <div class="thumbs" id="thumbs"></div>
+    </div>
+
+    <aside class="card panel">
+      <div class="sec full fixed">
+        <span class="shape" style="width:18px;height:22px"></span>
+        <div><b>1080 × 1350 px</b><small>Formato retrato 4:5 do Instagram, em todos os slides</small></div>
+      </div>
+
+      <div class="sec">
+        <div class="label">Slides</div>
+        <div class="stepper">
+          <button id="minus" aria-label="Menos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+          <input id="count" type="number" min="1" max="20" value="3" inputmode="numeric">
+          <button id="plus" aria-label="Mais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+        </div>
+        <div class="suggest" id="suggest"></div>
+      </div>
+
+      <div class="sec">
+        <div class="label">Zoom <output id="zoomVal">100%</output></div>
+        <div class="range"><input id="zoom" type="range" min="100" max="300" value="100"></div>
+        <div class="range-scale"><span>100%</span><span>200%</span><span>300%</span></div>
+      </div>
+
+      <div class="sec full">
+        <div class="label">Formato</div>
+        <div class="seg" id="fmt" style="--n:2">
+          <span class="ind"></span>
+          <button data-f="png" class="on"><span class="t">PNG</span><small>Sem perdas</small></button>
+          <button data-f="jpg"><span class="t">JPEG</span><small>Qualidade 100%</small></button>
+        </div>
+      </div>
+
+      <div class="sec full">
+        <div class="stats">
+          <div class="stat"><small>Cada slide</small><b id="sDim">—</b></div>
+          <div class="stat"><small>Slides</small><b id="sN">—</b></div>
+        </div>
+        <div class="note" id="note"></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" data-zip><span class="bar"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg><span>Baixar tudo (.zip)</span></button>
+        <button class="btn ghost" id="allBtn"><span>Arquivos separados</span></button>
+        <button class="btn ghost" id="newBtn2"><span>Nova imagem</span></button>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<div class="mbar" id="mbar" hidden>
+  <button class="btn primary" data-zip><span class="bar"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg><span>Baixar tudo (.zip)</span></button>
+</div>
+
+<div class="toast" id="toast"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></i><span></span></div>
+
+<script>
+const RATIOS = { "4:5": 4/5, "1:1": 1, "3:4": 3/4 };
+const $ = id => document.getElementById(id);
+const S = { img:null, name:"carrossel", ratio:"4:5", n:3, zoom:1, fmt:"png", cx:0, cy:0, crop:null };
+const ICON_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>';
+const ICON_WARN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>';
+
+/* ---------- carregar imagem ---------- */
+const drop = $("drop"), file = $("file");
+["dragenter","dragover"].forEach(e => document.addEventListener(e, ev => { ev.preventDefault(); if (!$("empty").hidden) drop.classList.add("over"); }));
+["dragleave","drop"].forEach(e => document.addEventListener(e, ev => { ev.preventDefault(); if (e === "drop" || ev.target === drop) drop.classList.remove("over"); }));
+document.addEventListener("drop", ev => { const f = ev.dataTransfer && ev.dataTransfer.files[0]; if (f) load(f); });
+drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); file.click(); } });
+file.addEventListener("change", () => { if (file.files[0]) load(file.files[0]); file.value = ""; });
+["newBtn","newBtn2","newTop"].forEach(id => $(id).onclick = () => file.click());
+
+function load(f){
+  if (!f.type.startsWith("image/")) { toast("Esse arquivo não é uma imagem"); return; }
+  const img = new Image();
+  img.onload = () => {
+    S.img = img;
+    S.name = f.name.replace(/\.[^.]+$/, "") || "carrossel";
+    S.zoom = 1; $("zoom").value = 100; paintRange();
+    S.n = suggested(); $("count").value = S.n;
+    S.cx = img.naturalWidth/2; S.cy = img.naturalHeight/2;
+    $("fname").textContent = f.name;
+    $("fdim").textContent = `${img.naturalWidth} × ${img.naturalHeight}`;
+    $("empty").hidden = true; $("work").hidden = false; $("newTop").hidden = false; $("mbar").hidden = false;
+    $("cwrap").classList.remove("used");
+    $("thumbs").innerHTML = "";
+    document.querySelectorAll(".seg").forEach(placeInd);
+    render();
+  };
+  img.onerror = () => toast("Não consegui abrir essa imagem");
+  img.src = URL.createObjectURL(f);
+}
+
+function suggested(){
+  const { naturalWidth:w, naturalHeight:h } = S.img;
+  return Math.max(1, Math.min(20, Math.round(w / (h * RATIOS[S.ratio]))));
+}
+
+/* ---------- controles ---------- */
+function placeInd(seg){
+  const btns = [...seg.querySelectorAll("button")];
+  seg.style.setProperty("--i", Math.max(0, btns.findIndex(b => b.classList.contains("on"))));
+}
+function seg(id, key, attr){
+  const el = $(id);
+  el.querySelectorAll("button").forEach(b => b.onclick = () => {
+    el.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    placeInd(el); S[key] = b.dataset[attr]; render();
+  });
+  placeInd(el);
+}
+seg("fmt","fmt","f");
+
+function setN(v){
+  const n = Math.max(1, Math.min(20, v|0 || 1));
+  const inp = $("count");
+  if (n !== S.n){ inp.classList.remove("bump"); void inp.offsetWidth; inp.classList.add("bump"); }
+  S.n = n; inp.value = n; render();
+}
+$("minus").onclick = () => setN(S.n - 1);
+$("plus").onclick  = () => setN(S.n + 1);
+$("count").onchange = e => setN(+e.target.value);
+
+function paintRange(){
+  const z = $("zoom"); const p = (z.value - z.min) / (z.max - z.min) * 100;
+  z.style.setProperty("--p", p + "%"); $("zoomVal").textContent = z.value + "%";
+}
+$("zoom").oninput = e => { S.zoom = e.target.value/100; paintRange(); render(); };
+paintRange();
+
+/* ---------- recorte (em pixels reais da imagem) ---------- */
+function layout(){
+  const W = S.img.naturalWidth, H = S.img.naturalHeight, r = RATIOS[S.ratio], n = S.n;
+  let sw = Math.floor(Math.min(W / n, H * r) / S.zoom);
+  let sh = Math.round(sw / r);
+  if (sh > H) { sh = H; sw = Math.floor(sh * r); }
+  sw = Math.max(1, sw); sh = Math.max(1, sh);
+  const cw = sw * n, ch = sh;
+  const x = Math.round(Math.min(Math.max(S.cx - cw/2, 0), W - cw));
+  const y = Math.round(Math.min(Math.max(S.cy - ch/2, 0), H - ch));
+  S.cx = x + cw/2; S.cy = y + ch/2;
+  return S.crop = { x, y, sw, sh, cw, ch, n };
+}
+// todo slide sai exatamente em 1080 × 1350
+function outSize(){ return { w:1080, h:1350 }; }
+
+/* ---------- pré-visualização ---------- */
+const view = $("view"), ctx = view.getContext("2d");
+let scale = 1, raf = 0;
+function render(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }
+
+function roundRect(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
+
+function draw(){
+  if (!S.img) return;
+  const c = layout(), img = S.img, W = img.naturalWidth, H = img.naturalHeight;
+  const wrap = $("cwrap"), pad = parseFloat(getComputedStyle(wrap).paddingLeft) * 2;
+  const maxW = wrap.clientWidth - pad;
+  const maxH = Math.max(220, window.innerHeight * (innerWidth < 640 ? 0.42 : 0.58));
+  scale = Math.min(maxW / W, maxH / H, 1);
+  const dw = Math.round(W * scale), dh = Math.round(H * scale), dpr = window.devicePixelRatio || 1;
+  view.style.width = dw + "px"; view.style.height = dh + "px";
+  view.width = dw * dpr; view.height = dh * dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, dw, dh);
+
+  const rx = c.x*scale, ry = c.y*scale, rw = c.cw*scale, rh = c.ch*scale;
+  ctx.fillStyle = "rgba(8,8,9,.72)";
+  ctx.beginPath(); ctx.rect(0,0,dw,dh); ctx.rect(rx,ry,rw,rh); ctx.fill("evenodd");
+
+  ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1; ctx.setLineDash([5,5]);
+  for (let i = 1; i < c.n; i++){ const lx = Math.round(rx + i*c.sw*scale) + .5; ctx.beginPath(); ctx.moveTo(lx, ry); ctx.lineTo(lx, ry+rh); ctx.stroke(); }
+  ctx.setLineDash([]);
+  ctx.strokeStyle = "#ffae1f"; ctx.lineWidth = 2; ctx.strokeRect(rx+1, ry+1, rw-2, rh-2);
+
+  // cantos
+  const k = Math.min(18, rw/6, rh/6); ctx.lineWidth = 4; ctx.lineCap = "round";
+  [[rx,ry,1,1],[rx+rw,ry,-1,1],[rx,ry+rh,1,-1],[rx+rw,ry+rh,-1,-1]].forEach(([x,y,sx,sy]) => {
+    ctx.beginPath(); ctx.moveTo(x+sx*2, y+sy*(k+2)); ctx.lineTo(x+sx*2, y+sy*2); ctx.lineTo(x+sx*(k+2), y+sy*2); ctx.stroke();
+  });
+
+  // números
+  const fs = c.sw*scale < 60 ? 10 : 12;
+  ctx.font = `700 ${fs}px system-ui,sans-serif`; ctx.textBaseline = "middle"; ctx.textAlign = "center";
+  for (let i = 0; i < c.n; i++){
+    const label = String(i+1), bw = Math.max(fs+10, ctx.measureText(label).width + 12), bh = fs + 10;
+    const bx = rx + i*c.sw*scale + 10, by = ry + 10;
+    if (c.sw*scale < bw + 14) continue;
+    ctx.fillStyle = "#ffae1f"; roundRect(ctx, bx, by, bw, bh, 6); ctx.fill();
+    ctx.fillStyle = "#111"; ctx.fillText(label, bx + bw/2, by + bh/2 + .5);
+  }
+
+  updateInfo(c);
+  drawThumbs(c);
+}
+
+function updateInfo(c){
+  const o = outSize(c), sug = suggested();
+  $("sDim").textContent = `${o.w} × ${o.h}`;
+  $("sN").textContent = c.n;
+  $("stripInfo").textContent = `${c.n} ${c.n === 1 ? "slide" : "slides"} · ${o.w}×${o.h} · ${S.fmt === "png" ? "PNG" : "JPEG"}`;
+  $("minus").disabled = c.n <= 1; $("plus").disabled = c.n >= 20;
+
+  const sg = $("suggest");
+  if (sug !== S.n){ sg.innerHTML = `Ideal para essa imagem: <button id="useSug">${sug} slides</button>`; $("useSug").onclick = () => setN(sug); }
+  else sg.innerHTML = `<span class="ok">●</span> Encaixe ideal para essa imagem`;
+
+  const note = $("note");
+  let warn = false, msg;
+  if (c.sw < 1080){ warn = true; msg = `A imagem só tem ${c.sw}×${c.sh}px por slide; será ampliada para 1080×1350 e pode perder nitidez. Use menos slides ou menos zoom, ou uma imagem maior.`; }
+  else if (c.sw === 1080){ msg = `Recorte direto dos pixels originais, sem redimensionar.`; }
+  else { msg = `Recorte de ${c.sw}×${c.sh}px reduzido aqui, em alta qualidade, para 1080×1350.`; }
+  note.className = "note" + (warn ? " warn" : "");
+  note.innerHTML = (warn ? ICON_WARN : ICON_OK) + `<span>${msg}</span>`;
+}
+
+function drawThumbs(c){
+  const box = $("thumbs");
+  if (box.children.length !== c.n){
+    box.innerHTML = "";
+    for (let i = 0; i < c.n; i++){
+      const d = document.createElement("div"); d.className = "thumb"; d.style.setProperty("--i", i);
+      d.innerHTML = `<canvas></canvas><span class="num">${i+1}</span>
+        <button class="dl" aria-label="Baixar slide ${i+1}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg></button>`;
+      d.querySelector(".dl").onclick = async () => { save(await exportSlice(i), fname(i)); toast(`Slide ${i+1} baixado`); };
+      box.appendChild(d);
+    }
+  }
+  const th = 210, tw = Math.round(th * RATIOS[S.ratio]), dpr = Math.min(2, window.devicePixelRatio || 1);
+  [...box.querySelectorAll("canvas")].forEach((cv, i) => {
+    cv.width = tw*dpr; cv.height = th*dpr; cv.style.aspectRatio = `${tw}/${th}`;
+    const g = cv.getContext("2d"); g.imageSmoothingQuality = "high";
+    g.drawImage(S.img, c.x + i*c.sw, c.y, c.sw, c.sh, 0, 0, cv.width, cv.height);
+  });
+}
+
+/* ---------- arrastar ---------- */
+let drag = null;
+view.addEventListener("pointerdown", e => { drag = { x:e.clientX, y:e.clientY }; view.setPointerCapture(e.pointerId); view.classList.add("dragging"); $("cwrap").classList.add("used"); });
+view.addEventListener("pointermove", e => {
+  if (!drag) return;
+  S.cx += (e.clientX - drag.x) / scale; S.cy += (e.clientY - drag.y) / scale;
+  drag = { x:e.clientX, y:e.clientY }; render();
+});
+["pointerup","pointercancel"].forEach(t => view.addEventListener(t, () => { drag = null; view.classList.remove("dragging"); }));
+window.addEventListener("resize", render);
+
+/* ---------- exportar ---------- */
+function fname(i){ return `${S.name}_${String(i+1).padStart(2,"0")}.${S.fmt === "png" ? "png" : "jpg"}`; }
+
+function exportSlice(i){
+  const c = S.crop, o = outSize(c);
+  let src = S.img, sx = c.x + i*c.sw, sy = c.y, sw = c.sw, sh = c.sh;
+  // redução em etapas (metade por vez) para manter nitidez
+  if (o.w < sw){
+    while (sw / 2 >= o.w){
+      const t = document.createElement("canvas");
+      t.width = Math.round(sw/2); t.height = Math.round(sh/2);
+      const g = t.getContext("2d"); g.imageSmoothingQuality = "high";
+      g.drawImage(src, sx, sy, sw, sh, 0, 0, t.width, t.height);
+      src = t; sx = 0; sy = 0; sw = t.width; sh = t.height;
+    }
+  }
+  const cv = document.createElement("canvas"); cv.width = o.w; cv.height = o.h;
+  const g = cv.getContext("2d");
+  if (S.fmt === "jpg"){ g.fillStyle = "#fff"; g.fillRect(0,0,o.w,o.h); }
+  if (o.w === sw && o.h === sh) g.imageSmoothingEnabled = false; // cópia 1:1 dos pixels
+  else g.imageSmoothingQuality = "high";
+  g.drawImage(src, sx, sy, sw, sh, 0, 0, o.w, o.h);
+  return new Promise(res => cv.toBlob(res, S.fmt === "png" ? "image/png" : "image/jpeg", 1));
+}
+
+function save(blob, name){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+let tt = 0;
+function toast(msg){
+  const t = $("toast"); t.querySelector("span").textContent = msg;
+  t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+let working = false;
+async function run(btns, fn){
+  if (working) return; working = true;
+  const labels = btns.map(b => b.querySelector("span:last-child"));
+  const orig = labels.map(l => l.textContent);
+  btns.forEach(b => b.disabled = true);
+  const prog = (k, n) => btns.forEach((b, j) => { b.style.setProperty("--prog", (k/n*100) + "%"); labels[j].textContent = `Gerando ${k}/${n}…`; });
+  try { await fn(prog); }
+  finally {
+    working = false;
+    btns.forEach((b, j) => { b.disabled = false; b.style.setProperty("--prog", "0%"); labels[j].textContent = orig[j]; });
+  }
+}
+
+const zipBtns = [...document.querySelectorAll("[data-zip]")];
+zipBtns.forEach(b => b.onclick = () => run(zipBtns, async prog => {
+  const files = [], n = S.crop.n;
+  for (let i = 0; i < n; i++){
+    prog(i, n);
+    const b = await exportSlice(i);
+    files.push({ name: fname(i), data: new Uint8Array(await b.arrayBuffer()) });
+  }
+  prog(n, n);
+  save(makeZip(files), `${S.name}_carrossel.zip`);
+  toast(`${n} slides baixados em .zip`);
+}));
+
+$("allBtn").onclick = () => run([$("allBtn")], async prog => {
+  const n = S.crop.n;
+  for (let i = 0; i < n; i++){ prog(i+1, n); save(await exportSlice(i), fname(i)); await new Promise(r => setTimeout(r, 250)); }
+  toast(`${n} arquivos baixados`);
+});
+
+/* ---------- ZIP sem compressão (arquivos ficam idênticos) ---------- */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(d){ let c = 0xFFFFFFFF; for (let i = 0; i < d.length; i++) c = CRC[(c ^ d[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+
+function makeZip(files){
+  const enc = new TextEncoder(), parts = [], central = [];
+  let offset = 0;
+  const now = new Date();
+  const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  for (const f of files){
+    const name = enc.encode(f.name), crc = crc32(f.data), size = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+    lh.setUint16(8, 0, true); lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, size, true); lh.setUint32(22, size, true);
+    lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(lh, name, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true);
+    ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true); ch.setUint16(12, dosTime, true);
+    ch.setUint16(14, dosDate, true); ch.setUint32(16, crc, true); ch.setUint32(20, size, true);
+    ch.setUint32(24, size, true); ch.setUint16(28, name.length, true);
+    ch.setUint32(42, offset, true);
+    central.push(ch, name);
+    offset += 30 + name.length + size;
+  }
+  const cdSize = central.reduce((s, p) => s + p.byteLength, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end], { type: "application/zip" });
+}
+</script>
+</body>
+</html>
